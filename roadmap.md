@@ -1,5 +1,10 @@
 # Current work
 
+## New request — sample pupils for charts
+
+- [ ] Add a clearly labelled isolated test classroom with synthetic pupil responses for statistics and charts; never treat these as real research or training data.
+- [x] User selected synthetic examples: six pupils in a separately labelled test classroom, not research participants.
+
 ## Approved safety repairs — stage 1
 
 - [ ] Restrict pupil service-field writes and specialist access to current classroom pupils.
