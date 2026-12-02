@@ -25,6 +25,7 @@ export type Database = {
           survey_response_id: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -71,6 +72,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -96,6 +98,7 @@ export type Database = {
           joined_at: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           classroom_id: string
           id?: string
@@ -129,6 +132,7 @@ export type Database = {
           psychologist_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -162,6 +166,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           has_crisis?: boolean
@@ -197,6 +202,7 @@ export type Database = {
           reviewed_by: string | null
           severity: string
         }
+        ComputedFields: never
         Insert: {
           context?: string | null
           conversation_id: string
@@ -245,17 +251,18 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean
-          questions: Json
+          questions: NonNullable<Json>
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
           description?: string | null
           id?: string
           is_active?: boolean
-          questions?: Json
+          questions?: NonNullable<Json>
           title: string
           updated_at?: string
         }
@@ -265,7 +272,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
-          questions?: Json
+          questions?: NonNullable<Json>
           title?: string
           updated_at?: string
         }
@@ -281,6 +288,7 @@ export type Database = {
           request_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -321,6 +329,7 @@ export type Database = {
           status: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           code: string
@@ -352,6 +361,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name: string
@@ -374,6 +384,7 @@ export type Database = {
           psychologist_id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -402,6 +413,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           class?: string | null
           classroom_id?: string | null
@@ -437,7 +449,7 @@ export type Database = {
       survey_responses: {
         Row: {
           ai_analysis: Json | null
-          answers: Json
+          answers: NonNullable<Json>
           burnout_score: number | null
           completed_at: string
           created_at: string
@@ -450,9 +462,10 @@ export type Database = {
           survey_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_analysis?: Json | null
-          answers?: Json
+          answers?: NonNullable<Json>
           burnout_score?: number | null
           completed_at?: string
           created_at?: string
@@ -467,7 +480,7 @@ export type Database = {
         }
         Update: {
           ai_analysis?: Json | null
-          answers?: Json
+          answers?: NonNullable<Json>
           burnout_score?: number | null
           completed_at?: string
           created_at?: string
@@ -489,6 +502,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -509,7 +523,10 @@ export type Database = {
     }
     Functions: {
       can_support_student: { Args: { p_student: string }; Returns: boolean }
-      generate_classroom_code: { Args: never; Returns: string }
+      generate_classroom_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
