@@ -84,7 +84,9 @@ export const AlertsSection = ({ alerts, onAlertResolved, userId }: AlertsSection
       const { error } = await supabase
         .from("alerts")
         .update({ resolved: true })
-        .eq("id", alertId);
+        .eq("id", alertId)
+        .select("id")
+        .single();
 
       if (error) throw error;
 

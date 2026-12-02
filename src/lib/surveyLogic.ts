@@ -366,14 +366,14 @@ export function generateRecommendations(
   // КРИТИЧЕСКИЙ: Суицидальный риск — приоритет №1
   if (cssrsResult?.requiresImmediateAction) {
     recommendations.push("🆘 СРОЧНО: Обратитесь за немедленной помощью!");
-    recommendations.push("📞 Телефон доверия: 8-800-2000-122 (бесплатно, круглосуточно)");
-    recommendations.push("📞 Экстренная психологическая помощь: 051 (с мобильного) или 112");
+    recommendations.push("📞 Казахстан: 111 — поддержка по вопросам семьи и детей");
+    recommendations.push("📞 При непосредственной угрозе жизни — 112 в Казахстане");
     recommendations.push("🏥 При острых состояниях — обратитесь в ближайшее отделение скорой помощи");
-    recommendations.push("👨‍⚕️ Школьный психолог НЕМЕДЛЕННО уведомлён о вашем состоянии");
+    recommendations.push("Не ждите ответа на сайте: обратитесь к взрослому, которому доверяете");
   } else if (cssrsResult?.riskLevel === "HIGH") {
     recommendations.push("⚠️ ВАЖНО: Рекомендуется срочная консультация с психологом или психотерапевтом");
-    recommendations.push("📞 Горячая линия психологической помощи: 8-800-2000-122 (бесплатно)");
-    recommendations.push("💬 Школьный психолог уведомлён и свяжется с вами");
+    recommendations.push("📞 Казахстан: 111 — поддержка по вопросам семьи и детей");
+    recommendations.push("💬 Обратитесь к психологу напрямую; немедленный ответ на сайте не гарантирован");
   } else if (cssrsResult?.riskLevel === "MEDIUM") {
     recommendations.push("💭 Рекомендуется обсудить свои переживания с психологом");
     recommendations.push("📅 Запишитесь на консультацию к школьному психологу");
@@ -382,7 +382,7 @@ export function generateRecommendations(
   // Критический уровень (не суицидальный)
   if (overallRisk === "CRITICAL" && !cssrsResult?.requiresImmediateAction) {
     recommendations.push("⚠️ Рекомендуется срочная консультация с психологом или психотерапевтом");
-    recommendations.push("📞 Горячая линия психологической помощи: 8-800-2000-122 (бесплатно)");
+    recommendations.push("📞 Казахстан: 111 — поддержка по вопросам семьи и детей; при угрозе жизни — 112");
   }
 
   // Высокий уровень риска

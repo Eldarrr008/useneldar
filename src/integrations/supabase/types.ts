@@ -127,6 +127,7 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean
+          is_demo: boolean
           join_code: string
           name: string
           psychologist_id: string
@@ -138,6 +139,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
+          is_demo?: boolean
           join_code: string
           name: string
           psychologist_id: string
@@ -148,6 +150,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
+          is_demo?: boolean
           join_code?: string
           name?: string
           psychologist_id?: string
@@ -285,6 +288,7 @@ export type Database = {
           created_at: string
           id: string
           is_ai: boolean
+          reply_to_message_id: string | null
           request_id: string | null
           sender_id: string
         }
@@ -295,6 +299,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_ai?: boolean
+          reply_to_message_id?: string | null
           request_id?: string | null
           sender_id: string
         }
@@ -304,6 +309,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_ai?: boolean
+          reply_to_message_id?: string | null
           request_id?: string | null
           sender_id?: string
         }
@@ -313,6 +319,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
             referencedColumns: ["id"]
           },
         ]
@@ -408,6 +421,7 @@ export type Database = {
           created_at: string
           grade: number | null
           id: string
+          is_demo: boolean
           last_survey_date: string | null
           risk_level: string | null
           updated_at: string
@@ -420,6 +434,7 @@ export type Database = {
           created_at?: string
           grade?: number | null
           id?: string
+          is_demo?: boolean
           last_survey_date?: string | null
           risk_level?: string | null
           updated_at?: string
@@ -431,6 +446,7 @@ export type Database = {
           created_at?: string
           grade?: number | null
           id?: string
+          is_demo?: boolean
           last_survey_date?: string | null
           risk_level?: string | null
           updated_at?: string
@@ -455,6 +471,7 @@ export type Database = {
           created_at: string
           gad7_score: number | null
           id: string
+          is_demo: boolean
           overall_risk: string | null
           phq9_score: number | null
           pss_score: number | null
@@ -471,6 +488,7 @@ export type Database = {
           created_at?: string
           gad7_score?: number | null
           id?: string
+          is_demo?: boolean
           overall_risk?: string | null
           phq9_score?: number | null
           pss_score?: number | null
@@ -486,6 +504,7 @@ export type Database = {
           created_at?: string
           gad7_score?: number | null
           id?: string
+          is_demo?: boolean
           overall_risk?: string | null
           phq9_score?: number | null
           pss_score?: number | null
@@ -553,6 +572,7 @@ export type Database = {
         }
         Returns: Json
       }
+      survey_signal_status: { Args: { p_response: string }; Returns: string }
       verify_and_join_classroom: {
         Args: { p_join_code: string }
         Returns: Json

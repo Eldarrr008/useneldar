@@ -198,14 +198,14 @@ export function StudentResultsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
             Результаты: {studentName}
           </DialogTitle>
           <DialogDescription>
-            История диагностик и динамика показателей
+            {studentName.startsWith("[ТЕСТ]") ? "Вымышленные ответы для примера. Не являются исследовательскими данными." : "История диагностик и динамика показателей"}
           </DialogDescription>
         </DialogHeader>
 

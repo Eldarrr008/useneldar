@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ import {
   calculateOverallRisk,
 } from "@/lib/surveyLogic";
 import { Answer, Survey } from "@/types/survey";
+import { SafetyNotice } from "@/components/SafetyNotice";
+import { needsUrgentSupport } from "@/lib/safety";
 import { useToast } from "@/hooks/use-toast";
 import { 
   ArrowLeft, 
@@ -37,6 +39,9 @@ const SurveyPage = () => {
   const [answers, setAnswers] = useState<Record<string, number | string>>({});
   const [loading, setLoading] = useState(false);
   const [responseId, setResponseId] = useState<string | null>(null);
+  const submissionId = useRef<string | null>(null);
+  const [urgent, setUrgent] = useState(false);
+  const [delivery, setDelivery] = useState<"available" | "unassigned" | "failed">("failed");
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -52,6 +57,7 @@ const SurveyPage = () => {
   }, [searchParams]);
 
   const handleSelectSurvey = (survey: Survey) => {
+    submissionId.current = crypto.randomUUID();
     setSelectedSurvey(survey);
     setMode("survey");
   };
@@ -83,7 +89,7 @@ const SurveyPage = () => {
   };
 
   const submitSurvey = async () => {
-    if (!selectedSurvey) return;
+    if (!selectedSurvey || loading) return;
     
     setLoading(true);
     try {
@@ -100,8 +106,10 @@ const SurveyPage = () => {
       const pss = calculatePSS10Score(answerArray);
       const burnout = calculateBurnoutScore(answerArray);
       const riskLevel = calculateOverallRisk(phq9, gad7, pss || undefined, burnout || undefined, answerArray);
+      setUrgent(needsUrgentSupport(riskLevel));
 
       const { data, error } = await supabase.from("survey_responses").insert({
+        id: submissionId.current ?? crypto.randomUUID(),
         user_id: user.id,
         survey_id: selectedSurvey.id,
         survey_type: selectedSurvey.type,
@@ -113,15 +121,13 @@ const SurveyPage = () => {
         overall_risk: riskLevel,
       }).select().single();
 
-      if (error) throw error;
-
-      await supabase
-        .from("student_data")
-        .update({
-          risk_level: riskLevel,
-          last_survey_date: new Date().toISOString(),
-        })
-        .eq("user_id", user.id);
+      let saved = data;
+      if (error?.code === "23505" && submissionId.current) {
+        const existing = await supabase.from("survey_responses").select("*").eq("id", submissionId.current).eq("user_id", user.id).single();
+        if (existing.error) throw existing.error;
+        saved = existing.data;
+      } else if (error) throw error;
+      if (!saved) throw new Error("Не удалось подтвердить сохранение");
 
       if (classroomCode) {
         // Use secure RPC function instead of direct query to avoid RLS recursion
@@ -130,7 +136,11 @@ const SurveyPage = () => {
         });
       }
 
-      setResponseId(data.id);
+      if (needsUrgentSupport(saved.overall_risk ?? "")) {
+        const status = await supabase.rpc("survey_signal_status", { p_response: saved.id });
+        setDelivery(status.data === "available" || status.data === "unassigned" ? status.data : "failed");
+      }
+      setResponseId(saved.id);
       setMode("completed");
 
       toast({
@@ -325,6 +335,7 @@ const SurveyPage = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {urgent && <SafetyNotice delivery={delivery} />}
               <div className="flex flex-col gap-2">
                 <Button 
                   onClick={() => navigate(`/results?id=${responseId}`)} 
@@ -384,6 +395,7 @@ const SurveyPage = () => {
 
       <main className="container mx-auto max-w-2xl px-6 py-8">
         <div className="space-y-8">
+          {urgent && <SafetyNotice delivery={delivery} />}
           <QuestionCard
             question={currentQuestion}
             selectedValue={answers[currentQuestion.id]}

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SurveyBuilder } from "@/components/admin/SurveyBuilder";
 import { MethodologyCatalog } from "@/components/admin/MethodologyCatalog";
+import { DemoClassroomButton } from "@/components/admin/DemoClassroomButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -376,6 +377,10 @@ const Admin = () => {
       </div>
 
       <main className="container mx-auto px-6 py-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">Записи с меткой [ТЕСТ] — вымышленные примеры, не реальные результаты учеников.</p>
+          <DemoClassroomButton onCreated={fetchData} />
+        </div>
         {/* Stats Grid */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card className="border">

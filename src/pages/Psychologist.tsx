@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,7 @@ interface CrisisDetection {
   context: string;
   reviewed: boolean;
   created_at: string;
+  studentName?: string;
 }
 
 interface AlertData {
@@ -107,12 +108,13 @@ const riskLabels: Record<string, string> = {
 };
 
 const Psychologist = () => {
+  const [searchParams] = useSearchParams();
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [students, setStudents] = useState<StudentData[]>([]);
   const [crises, setCrises] = useState<CrisisDetection[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedClassroom, setSelectedClassroom] = useState<string | null>(null);
+  const [selectedClassroom, setSelectedClassroom] = useState<string | null>(searchParams.get("classroom"));
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [newClassName, setNewClassName] = useState("");
   const [newClassDescription, setNewClassDescription] = useState("");
@@ -122,7 +124,7 @@ const Psychologist = () => {
   const [resultsDialogOpen, setResultsDialogOpen] = useState(false);
   const [alertsData, setAlertsData] = useState<AlertData[]>([]);
   
-  const { isAdmin } = useUserRole();
+  const { isAdmin, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -140,9 +142,10 @@ const Psychologist = () => {
   }, []);
 
   useEffect(() => {
-    if (user) {
+    if (user && !roleLoading) {
       fetchData();
     }
+    if (!user || roleLoading) return;
     
     const channel = supabase
       .channel("crisis_and_alerts_updates")
@@ -175,7 +178,7 @@ const Psychologist = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, isAdmin, roleLoading]);
 
   useEffect(() => {
     if (selectedClassroom) {
@@ -187,11 +190,12 @@ const Psychologist = () => {
     if (!user) return;
     
     try {
-      const { data: classroomsData, error: classroomsError } = await supabase
+      let classroomQuery = supabase
         .from("classrooms")
         .select("*")
-        .eq("psychologist_id", user.id)
         .order("created_at", { ascending: false });
+      if (!isAdmin) classroomQuery = classroomQuery.eq("psychologist_id", user.id);
+      const { data: classroomsData, error: classroomsError } = await classroomQuery;
 
       if (classroomsError) throw classroomsError;
 
@@ -237,7 +241,11 @@ const Psychologist = () => {
       .limit(50);
 
     if (!error && data) {
-      setCrises(data);
+      const conversationIds = [...new Set(data.map(c => c.conversation_id))];
+      const { data: conversations } = await supabase.from("conversations").select("id,student_id").in("id", conversationIds);
+      const studentIds = [...new Set((conversations ?? []).map(c => c.student_id))];
+      const { data: profiles } = await supabase.from("profiles").select("id,full_name").in("id", studentIds);
+      setCrises(data.map(crisis => ({ ...crisis, studentName: profiles?.find(p => p.id === conversations?.find(c => c.id === crisis.conversation_id)?.student_id)?.full_name })));
       const unreviewed = data.filter(c => !c.reviewed).length;
       setStats(prev => ({ ...prev, unreviewedCrises: unreviewed }));
     }
@@ -383,7 +391,9 @@ const Psychologist = () => {
           reviewed_by: user?.id,
           reviewed_at: new Date().toISOString(),
         })
-        .eq("id", crisisId);
+        .eq("id", crisisId)
+        .select("id")
+        .single();
 
       if (error) throw error;
       
@@ -779,6 +789,7 @@ const Psychologist = () => {
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="font-semibold">Уровень</TableHead>
+                        <TableHead className="font-semibold">Ученик</TableHead>
                         <TableHead className="font-semibold">Триггеры</TableHead>
                         <TableHead className="font-semibold">Контекст</TableHead>
                         <TableHead className="font-semibold">Дата</TableHead>
@@ -795,6 +806,7 @@ const Psychologist = () => {
                               {crisis.severity === "critical" ? "Критический" : "Высокий"}
                             </Badge>
                           </TableCell>
+                          <TableCell>{crisis.studentName ?? "Имя недоступно"}</TableCell>
                           <TableCell>
                             <div className="flex flex-wrap gap-1">
                               {crisis.keywords?.slice(0, 3).map((kw, i) => (

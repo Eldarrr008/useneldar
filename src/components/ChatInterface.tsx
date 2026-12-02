@@ -7,6 +7,9 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Send, Loader2, AlertTriangle, Bot, User } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useTranslation } from "react-i18next";
+import { SafetyNotice } from "@/components/SafetyNotice";
+import { detectChatSignal } from "@/lib/safety";
 
 interface Message {
   id: string;
@@ -25,6 +28,10 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [crisisWarning, setCrisisWarning] = useState(false);
+  const [delivery, setDelivery] = useState<"available" | "unassigned" | "failed">("failed");
+  const pending = useRef<{ content: string; id: string } | null>(null);
+  const sending = useRef(false);
+  const { t, i18n } = useTranslation();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -43,7 +50,7 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
             filter: `conversation_id=eq.${conversationId}`,
           },
           (payload) => {
-            setMessages((prev) => [...prev, payload.new as Message]);
+            setMessages((prev) => prev.some(m => m.id === payload.new.id) ? prev : [...prev, payload.new as Message]);
           }
         )
         .subscribe();
@@ -58,14 +65,14 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const loadMessages = async () => {
-    if (!conversationId) return;
+  const loadMessages = async (id = conversationId) => {
+    if (!id) return;
 
     try {
       const { data, error } = await supabase
         .from("messages")
         .select("*")
-        .eq("conversation_id", conversationId)
+        .eq("conversation_id", id)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
@@ -76,12 +83,16 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
   };
 
   const handleSend = async () => {
-    if (!input.trim() || loading) return;
+    if (!input.trim() || loading || sending.current) return;
 
     const userMessage = input.trim();
+    sending.current = true;
+    if (pending.current?.content !== userMessage) pending.current = { content: userMessage, id: crypto.randomUUID() };
     setInput("");
     setLoading(true);
-    setCrisisWarning(false);
+    const localSignal = detectChatSignal(userMessage).severity !== "none";
+    setCrisisWarning(localSignal);
+    setDelivery("failed");
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -94,6 +105,8 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
         body: {
           conversationId,
           message: userMessage,
+          requestId: pending.current?.id,
+          language: i18n.resolvedLanguage?.split("-")[0] ?? "ru",
         },
       });
 
@@ -101,29 +114,29 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
         throw response.error;
       }
 
-      const { conversationId: newConvId, crisisDetected, severity } = response.data;
+      const { conversationId: newConvId, crisisDetected, specialistNotified, aiUnavailable } = response.data;
 
       if (!conversationId && newConvId) {
         setConversationId(newConvId);
       }
+      if (newConvId) await loadMessages(newConvId);
+      pending.current = null;
 
       if (crisisDetected) {
         setCrisisWarning(true);
-        toast({
-          variant: "destructive",
-          title: "Обнаружена кризисная ситуация",
-          description: `Уровень: ${severity === "critical" ? "Критический" : "Высокий"}. Специалист будет уведомлён.`,
-        });
+        setDelivery(specialistNotified ? "available" : "unassigned");
       }
-    } catch (error: any) {
-      console.error("Error sending message:", error);
+      if (aiUnavailable) toast({ title: t("safety.aiUnavailable") });
+    } catch {
+      setInput(userMessage);
       toast({
         variant: "destructive",
         title: "Ошибка отправки",
-        description: error.message || "Не удалось отправить сообщение",
+        description: "Не удалось подтвердить сохранение сообщения. Попробуй снова.",
       });
     } finally {
       setLoading(false);
+      sending.current = false;
     }
   };
 
@@ -135,16 +148,10 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
   };
 
   return (
-    <div className="flex h-[600px] flex-col bg-background">
+    <div className="flex min-h-[600px] flex-col bg-background">
       {/* Crisis Warning */}
       {crisisWarning && (
-        <Alert variant="destructive" className="m-4 mb-0 border-destructive/50">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            Обнаружены признаки кризисной ситуации. Специалист психологической службы будет уведомлён. 
-            При необходимости обратитесь за помощью.
-          </AlertDescription>
-        </Alert>
+        <div className="m-4 mb-0"><SafetyNotice delivery={delivery} /></div>
       )}
 
       {/* Messages */}
@@ -159,7 +166,8 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
                 <p className="text-lg font-medium">Служба психологической поддержки</p>
                 <p className="text-sm text-muted-foreground max-w-md">
                   Здравствуйте. Я AI-ассистент психологической службы. Расскажите о том, 
-                  что вас беспокоит. Все сообщения конфиденциальны.
+                  что вас беспокоит.
+                  {" "}{t("safety.privacy")}
                 </p>
               </div>
             </div>
@@ -206,6 +214,7 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
       <div className="border-t bg-card p-4">
         <div className="flex gap-3">
           <Input
+            aria-label={t("chat.title")}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
@@ -213,7 +222,7 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
             disabled={loading}
             className="flex-1 bg-background"
           />
-          <Button onClick={handleSend} disabled={loading || !input.trim()}>
+          <Button aria-label={t("safety.send")} onClick={handleSend} disabled={loading || !input.trim()}>
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -222,7 +231,7 @@ export const ChatInterface = ({ userId }: ChatInterfaceProps) => {
           </Button>
         </div>
         <p className="mt-2 text-xs text-muted-foreground text-center">
-          Данные передаются по защищённому каналу
+          {t("safety.privacy")}
         </p>
       </div>
     </div>

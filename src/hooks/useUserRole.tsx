@@ -9,6 +9,7 @@ export const useUserRole = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let roleTimer: ReturnType<typeof setTimeout> | undefined;
     const fetchRoles = async (userId: string | undefined) => {
       if (!userId) {
         setRoles([]);
@@ -49,12 +50,18 @@ export const useUserRole = () => {
           setLoading(false);
         } else {
           setLoading(true);
-          fetchRoles(session.user.id);
+          const userId = session.user.id;
+          // Leave the auth callback before issuing another authenticated request.
+          if (roleTimer) clearTimeout(roleTimer);
+          roleTimer = setTimeout(() => { void fetchRoles(userId); }, 0);
         }
       }
     );
 
-    return () => subscription.unsubscribe();
+    return () => {
+      if (roleTimer) clearTimeout(roleTimer);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const hasRole = (role: UserRole) => roles.includes(role);

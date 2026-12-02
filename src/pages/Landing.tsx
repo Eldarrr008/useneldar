@@ -174,7 +174,7 @@ const Landing = () => {
             <div className="flex flex-wrap justify-center gap-8 pt-8 animate-stagger-5">
               {[
                 { icon: Users, value: "1000+", label: t('landing.stats.students') || "Учеников" },
-                { icon: Shield, value: "100%", label: t('landing.stats.confidential') || "Конфиденциально" },
+                { icon: Shield, value: t('landing.stats.access'), label: t('landing.stats.confidential') },
                 { icon: Zap, value: "24/7", label: t('landing.stats.available') || "Доступность" },
               ].map((stat, i) => (
                 <div key={i} className="flex items-center gap-3">

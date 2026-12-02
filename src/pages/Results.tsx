@@ -33,12 +33,15 @@ import {
   interpretBurnout,
   calculateOverallRisk,
   generateRecommendations,
+  calculateCSSRSResult,
 } from "@/lib/surveyLogic";
 import { Answer } from "@/types/survey";
 import { ScaleChart } from "@/components/results/ScaleChart";
 import { RiskIndicator } from "@/components/results/RiskIndicator";
 import { RecommendationsList } from "@/components/results/RecommendationsList";
 import { AffirmationCard } from "@/components/survey/AffirmationCard";
+import { SafetyNotice } from "@/components/SafetyNotice";
+import { needsUrgentSupport } from "@/lib/safety";
 
 interface SurveyResult {
   phq9: ScaleResult;
@@ -70,6 +73,7 @@ export default function Results() {
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
   const [structuredAnalysis, setStructuredAnalysis] = useState<StructuredAnalysis | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
+  const [delivery, setDelivery] = useState<"available" | "unassigned" | "failed">("failed");
   const navigate = useNavigate();
 
   const responseId = searchParams.get("id");
@@ -110,7 +114,11 @@ export default function Results() {
       const burnout = burnoutScore > 0 ? interpretBurnout(burnoutScore) : undefined;
       
       const overallRisk = calculateOverallRisk(phq9Score, gad7Score, pssScore || undefined, burnoutScore || undefined, answers);
-      const recommendations = generateRecommendations(phq9, gad7, pss10, burnout, overallRisk);
+      const recommendations = generateRecommendations(phq9, gad7, pss10, burnout, overallRisk, calculateCSSRSResult(answers));
+      if (needsUrgentSupport(overallRisk) && !data.is_demo) {
+        const status = await supabase.rpc("survey_signal_status", { p_response: data.id });
+        setDelivery(status.data === "available" || status.data === "unassigned" ? status.data : "failed");
+      }
 
       setResult({
         phq9,
@@ -240,14 +248,15 @@ export default function Results() {
       </header>
 
       <main className="container mx-auto max-w-5xl px-6 py-8 space-y-6">
+        {needsUrgentSupport(result.overallRisk) && <SafetyNotice delivery={delivery} />}
         {/* AI Affirmation */}
-        <AffirmationCard
+        {!needsUrgentSupport(result.overallRisk) && <AffirmationCard
           phq9Score={result.phq9.score}
           gad7Score={result.gad7.score}
           pssScore={result.pss10?.score}
           burnoutScore={result.burnout?.score}
           overallRisk={result.overallRisk}
-        />
+        />}
 
         {/* Overall Risk */}
         <RiskIndicator risk={result.overallRisk} />

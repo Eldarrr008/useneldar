@@ -85,7 +85,8 @@
     "stats": {
       "students": "Pupils",
       "confidential": "Confidential",
-      "available": "Availability"
+      "available": "Availability",
+      "access": "Role-based"
     },
     "footer": {
       "copyright": "© 2026 ZenithMind. All rights reserved.",
@@ -152,7 +153,7 @@
     },
     "privacyNotice": {
       "title": "Privacy",
-      "description": "Your data is protected and processed in accordance with personal data legislation"
+      "description": "Messages and results are available to you, your designated classroom psychologist and administrators. Messages are processed by an AI service to generate replies. Authorized professionals may review safety signals."
     },
     "footer": {
       "disclaimer": "Diagnostic results are advisory and do not constitute a medical diagnosis"
@@ -504,6 +505,21 @@
       "ef4": "I feel stimulated when I achieve my study goals.",
       "ef5": "I have learned many interesting things during my studies.",
       "ef6": "During class I feel confident that I am effective in getting things done."
+    }
+  },
+  "safety": {
+    "title": "You do not have to face this alone",
+    "immediate": "If your life is in immediate danger or you may hurt yourself, call 112 in Kazakhstan and contact a trusted adult.",
+    "emergency": "emergency help",
+    "family": "family and child support",
+    "noWaiting": "Do not wait for a reply here: this platform is not an emergency service.",
+    "privacy": "Messages and results are available to you, your designated classroom psychologist and administrators. Messages are processed by an AI service to generate replies. Authorized professionals may review safety signals.",
+    "send": "Send message",
+    "aiUnavailable": "Your message was saved, but AI is unavailable. You can seek support from a person.",
+    "delivery": {
+      "available": "The notification was saved and is available to your classroom psychologist. This does not mean it has been read or an immediate reply is guaranteed.",
+      "unassigned": "The signal was saved, but a designated psychologist could not be confirmed. Seek help directly.",
+      "failed": "Saving the signal could not be confirmed. Seek help directly."
     }
   }
 }
